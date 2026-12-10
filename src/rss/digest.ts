@@ -5,6 +5,7 @@ import { t } from "../i18n.js";
 import type { DigestEntry, Feed } from "../types.js";
 import { getDomain, rssData, saveRSS } from "../utils/function.js";
 import { logger } from "../utils/logger.js";
+import { maskedLink } from "../utils/markdown.js";
 
 /** Components v2 caps the total text of a message at 4000 characters. */
 const MAX_TEXT_PER_MESSAGE = 3800;
@@ -34,11 +35,6 @@ export function enqueueDigest(
   }
 }
 
-function escapeTitle(title: string): string {
-  const clean = title.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim();
-  return clean.length > MAX_TITLE ? `${clean.slice(0, MAX_TITLE)}…` : clean;
-}
-
 /** Builds the digest body, grouped by site and sorted by score. */
 function buildLines(entries: DigestEntry[]): string[] {
   const bySite = new Map<string, DigestEntry[]>();
@@ -60,7 +56,7 @@ function buildLines(entries: DigestEntry[]): string[] {
   for (const { site, list } of groups) {
     lines.push(`### ${site}`);
     for (const entry of list) {
-      lines.push(`- [${escapeTitle(entry.title)}](${entry.link})`);
+      lines.push(`- ${maskedLink(entry.title, entry.link, MAX_TITLE)}`);
     }
   }
   return lines;

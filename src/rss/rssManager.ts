@@ -18,6 +18,7 @@ import {
 } from "../utils/function.js";
 import { mapLimit } from "../utils/concurrency.js";
 import { logger } from "../utils/logger.js";
+import { maskedLink } from "../utils/markdown.js";
 import { t } from "../i18n.js";
 import { getSiteIcon } from "./favicon.js";
 import {
@@ -261,12 +262,12 @@ async function publishItem(feed: Feed, item: LinkedFeedItem): Promise<boolean> {
   try {
     const shouldTranslate = feed.translate === true;
 
-    const baseTitle = shouldTranslate
+    const title = shouldTranslate
       ? (await translate(item.title, config.targetLanguage)) ||
         getDomain(link) ||
         t("rss.noTitle")
       : item.title || getDomain(link) || t("rss.noTitle");
-    const title = highlighted ? `⭐ ${baseTitle}` : baseTitle;
+    const heading = `## ${highlighted ? "⭐ " : ""}${maskedLink(title, link)}`;
     const voteKey = config.votesEnabled ? articleKey(link) : null;
 
     const description = truncateDiscord(
@@ -323,7 +324,7 @@ async function publishItem(feed: Feed, item: LinkedFeedItem): Promise<boolean> {
             components: [
               {
                 type: ComponentType.TextDisplay,
-                content: `## [${title}](${link})\n**${item.creator ?? getDomain(link)}**`,
+                content: `${heading}\n**${item.creator ?? getDomain(link)}**`,
               },
             ],
             accessory: {
@@ -377,12 +378,12 @@ async function publishItem(feed: Feed, item: LinkedFeedItem): Promise<boolean> {
 
     await postToWebhook(
       feed,
-      `## [${title}](${link})\n${description || t("rss.noDescription")}`,
+      `${heading}\n${description || t("rss.noDescription")}`,
     );
 
     feed.last = link;
     recordPosted(link);
-    if (voteKey) recordArticle(voteKey, feed.id, item.title ?? baseTitle);
+    if (voteKey) recordArticle(voteKey, feed.id, item.title ?? title);
     saveRSS();
     sendFailures.delete(link);
     logger.info(t("log.feedAdded", { title }));
